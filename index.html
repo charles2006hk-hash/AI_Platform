@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 漫劇生成生態 - 投資者路演終端 V4.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #e2e8f0; overflow-x: hidden; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .glass-panel { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(16px); border: 1px solid rgba(51, 65, 85, 0.5); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); }
+        .glow-text { text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
+        .glow-emerald { text-shadow: 0 0 10px rgba(52, 211, 153, 0.5); }
+        
+        /* 滾動條美化 */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+        
+        input[type=range] {
+            -webkit-appearance: none; width: 100%; background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #38bdf8; cursor: pointer; margin-top: -8px; box-shadow: 0 0 10px #38bdf8;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px;
+        }
+        
+        .live-dot {
+            animation: blink 1.5s infinite ease-in-out;
+        }
+        @keyframes blink {
+            0% { opacity: 0.2; } 50% { opacity: 1; box-shadow: 0 0 8px #ef4444; } 100% { opacity: 0.2; }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+<div id="app" class="flex flex-col h-full p-4 gap-4">
+    
+    <header class="glass-panel rounded-xl px-6 py-3 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-gradient-to-br from-sky-400 to-blue-600 rounded-lg flex items-center justify-center font-black text-white shadow-[0_0_15px_rgba(56,189,248,0.5)]">AI</div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wider text-white glow-text">AIGC SERIES-A PITCH TERMINAL</h1>
+                <div class="text-xs text-slate-400 font-mono flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-red-500 live-dot"></span> LIVE SYSTEM SECURE | HONG KONG NODE
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex gap-8 font-mono text-sm">
+            <div class="flex flex-col items-end">
+                <span class="text-slate-500 text-xs">實時活躍創作者 (全球)</span>
+                <span class="text-sky-400 font-bold text-lg">{{ formatNum(liveMetrics.activeUsers) }} <span class="text-xs text-sky-400/50">▲ {{ liveMetrics.userTrend }}%</span></span>
+            </div>
+            <div class="flex flex-col items-end border-l border-slate-700 pl-8">
+                <span class="text-slate-500 text-xs">當前 Token 燃燒率 (T/s)</span>
+                <span class="text-orange-400 font-bold text-lg">{{ formatNum(liveMetrics.burnRate) }}</span>
+            </div>
+            <div class="flex flex-col items-end border-l border-slate-700 pl-8">
+                <span class="text-slate-500 text-xs">實時系統吞吐量</span>
+                <span class="text-emerald-400 font-bold text-lg">{{ liveMetrics.qps }} VPM</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 gap-4 overflow-hidden">
+        
+        <aside class="w-1/4 flex flex-col gap-4 overflow-y-auto">
+            
+            <div class="glass-panel rounded-xl p-6">
+                <h2 class="text-sm text-slate-400 uppercase tracking-widest font-bold mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    資本注入 (Capital Injection)
+                </h2>
+                <div class="text-3xl font-black text-white glow-emerald mb-2">HKD ${{ formatNum(capital * 10000) }}</div>
+                <p class="text-xs text-slate-500 mb-6">調整投資額度以預覽增長曲線 (100萬 - 5,000萬)</p>
+                <input type="range" v-model="capital" min="100" max="5000" step="50" @input="recalculate">
+                
+                <div class="mt-6 flex justify-between text-xs text-slate-400 border-t border-slate-700 pt-4">
+                    <span>預期跑道 (Runway): <strong class="text-white">{{ expectedRunway }} 個月</strong></span>
+                    <span>資金消耗率: <strong class="text-white">中等</strong></span>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-xl p-6 flex-1 flex flex-col">
+                <h2 class="text-sm text-slate-400 uppercase tracking-widest font-bold mb-4">營運模型矩陣 (Models)</h2>
+                <div class="space-y-3 flex-1">
+                    
+                    <button @click="selectModel('A')" :class="currentModel === 'A' ? 'border-sky-500 bg-sky-900/20' : 'border-slate-700 hover:border-slate-500'" class="w-full text-left p-4 rounded-lg border transition-all">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="font-bold text-white">A. 穩健現金流模型</h3>
+                            <span v-if="currentModel === 'A'" class="text-xs bg-sky-500 text-white px-2 py-0.5 rounded">Active</span>
+                        </div>
+                        <p class="text-xs text-slate-400">主打香港 B2B 代工，低風險，線性增長。適合規避演算法風險。</p>
+                    </button>
+
+                    <button @click="selectModel('B')" :class="currentModel === 'B' ? 'border-purple-500 bg-purple-900/20' : 'border-slate-700 hover:border-slate-500'" class="w-full text-left p-4 rounded-lg border transition-all">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="font-bold text-white">B. 流量矩陣出海模型</h3>
+                            <span v-if="currentModel === 'B'" class="text-xs bg-purple-500 text-white px-2 py-0.5 rounded">Active</span>
+                        </div>
+                        <p class="text-xs text-slate-400">全力投入 YouTube/TikTok 矩陣，賺取海外高 CPM，J型增長曲線。</p>
+                    </button>
+
+                    <button @click="selectModel('C')" :class="currentModel === 'C' ? 'border-emerald-500 bg-emerald-900/20' : 'border-slate-700 hover:border-slate-500'" class="w-full text-left p-4 rounded-lg border transition-all">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="font-bold text-white">C. 平台生態閉環 (推薦)</h3>
+                            <span v-if="currentModel === 'C'" class="text-xs bg-emerald-500 text-white px-2 py-0.5 rounded">Active</span>
+                        </div>
+                        <p class="text-xs text-slate-400">引入 IP 基金與創作者市集。高額初期研發，後期呈指數級爆發與高估值溢價。</p>
+                    </button>
+
+                </div>
+            </div>
+        </aside>
+
+        <main class="w-3/4 flex flex-col gap-4">
+            
+            <div class="grid grid-cols-4 gap-4 shrink-0">
+                <div class="glass-panel p-5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1">第 36 個月預估估值 (Valuation)</div>
+                    <div class="text-2xl font-black text-white">${{ formatNum(projection.valuation) }}</div>
+                    <div class="text-xs text-emerald-400 mt-1">↑ 綜合 PE 預估 {{ projection.peRatio }}x</div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1">投資回報率 (3 Year ROI)</div>
+                    <div class="text-2xl font-black text-white">{{ projection.roi }}%</div>
+                    <div class="text-xs text-slate-400 mt-1">回本期: {{ projection.breakeven }} 個月</div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1">市佔率目標 (大灣區/亞太)</div>
+                    <div class="text-2xl font-black text-white">{{ projection.marketShare }}%</div>
+                    <div class="text-xs text-slate-400 mt-1">活躍節點數: {{ formatNum(projection.nodes) }}</div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl relative overflow-hidden">
+                    <div class="absolute right-0 top-0 opacity-10"><svg class="w-24 h-24" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg></div>
+                    <div class="text-xs text-slate-400 mb-1">系統綜合評級</div>
+                    <div class="text-3xl font-black" :class="modelColors[currentModel]">{{ projection.rating }}</div>
+                    <div class="text-xs text-slate-400 mt-1">{{ projection.ratingDesc }}</div>
+                </div>
+            </div>
+
+            <div class="flex gap-4 flex-1 overflow-hidden">
+                
+                <div class="w-2/3 glass-panel rounded-xl p-6 flex flex-col">
+                    <h3 class="text-sm font-bold text-slate-300 mb-4 flex justify-between">
+                        <span>36 個月財務預測曲線 (HKD)</span>
+                        <span class="text-xs font-mono text-sky-400 bg-sky-400/10 px-2 py-1 rounded">Engine V4.2 Active</span>
+                    </h3>
+                    <div class="flex-1 relative">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="w-1/3 glass-panel rounded-xl p-4 flex flex-col">
+                    <h3 class="text-xs font-bold text-slate-500 mb-3 uppercase tracking-widest border-b border-slate-700 pb-2">Live Node Activity</h3>
+                    <div class="flex-1 overflow-y-auto font-mono text-[10px] space-y-2 pr-2" id="logContainer">
+                        <div v-for="(log, index) in liveLogs" :key="index" class="text-slate-400 border-b border-slate-800 pb-1">
+                            <span class="text-sky-500 mr-2">[{{ log.time }}]</span>
+                            <span :class="log.color">{{ log.msg }}</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, reactive, onMounted, watch } = Vue;
+
+    createApp({
+        setup() {
+            const capital = ref(500); // 單位：萬
+            const currentModel = ref('C');
+            const expectedRunway = ref(18);
+            
+            const modelColors = { 'A': 'text-sky-400', 'B': 'text-purple-400', 'C': 'text-emerald-400' };
+
+            // 實時跳動數據
+            const liveMetrics = reactive({
+                activeUsers: 12450,
+                userTrend: 2.4,
+                burnRate: 4520,
+                qps: 18.5 // Videos Per Minute
+            });
+
+            // 預測 KPI
+            const projection = reactive({
+                valuation: 0,
+                peRatio: 0,
+                roi: 0,
+                breakeven: 0,
+                marketShare: 0,
+                nodes: 0,
+                rating: 'S',
+                ratingDesc: '高壁壘生態圈'
+            });
+
+            // 實時日誌
+            const liveLogs = reactive([]);
+
+            let chartInstance = null;
+
+            // --- 核心推算引擎 ---
+            const recalculate = () => {
+                const cap = capital.value * 10000; // 真實金額
+                const months = Array.from({length: 36}, (_, i) => `M${i + 1}`);
+                
+                let revenues = [];
+                let costs = [];
+                let cashflows = [];
+                let cumulativeCash = cap;
+                let breakevenMonth = '>36';
+                let foundBreakeven = false;
+
+                for (let i = 1; i <= 36; i++) {
+                    let rev = 0;
+                    let cost = cap * 0.05; // 基礎固定成本
+
+                    if (currentModel.value === 'A') {
+                        // 穩健 B2B: 線性增長，天花板低
+                        rev = (cap * 0.08) + (i * 50000);
+                        cost += cap * 0.02 + (i * 20000); // 人力成本遞增
+                    } else if (currentModel.value === 'B') {
+                        // 流量出海 B2C: J型曲線，前期燒錢，後期爆發
+                        rev = i < 6 ? cap * 0.02 : cap * 0.02 * Math.pow(1.25, i-5);
+                        cost += cap * 0.08; // 買量成本高
+                    } else if (currentModel.value === 'C') {
+                        // 生態閉環: 複合增長 (市集 + 分成)，前期極高研發，後期邊際成本趨零
+                        rev = i < 9 ? cap * 0.01 : cap * 0.05 * Math.pow(1.35, i-8);
+                        cost += i < 12 ? cap * 0.12 : cap * 0.04; // 研發轉穩定
+                    }
+
+                    // 限制不合理的天花板
+                    if (rev > 50000000) rev = 50000000 + (Math.random()*1000000);
+
+                    revenues.push(rev);
+                    costs.push(cost);
+                    
+                    let net = rev - cost;
+                    cumulativeCash += net;
+                    cashflows.push(cumulativeCash);
+
+                    if (!foundBreakeven && cumulativeCash > cap) {
+                        breakevenMonth = i;
+                        foundBreakeven = true;
+                    }
+                }
+
+                // 更新 KPI
+                const finalYearRev = revenues.slice(24, 36).reduce((a,b)=>a+b, 0);
+                const finalYearProfit = finalYearRev - costs.slice(24, 36).reduce((a,b)=>a+b, 0);
+
+                if (currentModel.value === 'A') {
+                    projection.peRatio = 8;
+                    projection.marketShare = (cap / 50000000 * 5).toFixed(1);
+                    projection.rating = 'A-';
+                    projection.ratingDesc = '穩健現金牛 (Cash Cow)';
+                    expectedRunway.value = 24;
+                } else if (currentModel.value === 'B') {
+                    projection.peRatio = 15;
+                    projection.marketShare = (cap / 50000000 * 12).toFixed(1);
+                    projection.rating = 'B+';
+                    projection.ratingDesc = '高波動流量依賴';
+                    expectedRunway.value = 12;
+                } else {
+                    projection.peRatio = 35; // SaaS/生態系統享有高估值
+                    projection.marketShare = (cap / 50000000 * 25).toFixed(1);
+                    projection.rating = 'S+';
+                    projection.ratingDesc = '獨角獸軌跡 (Unicorn)';
+                    expectedRunway.value = 18;
+                }
+
+                projection.valuation = Math.max(cap, finalYearProfit > 0 ? finalYearProfit * projection.peRatio : cap * 1.5);
+                projection.roi = (((projection.valuation - cap) / cap) * 100).toFixed(0);
+                projection.breakeven = breakevenMonth;
+                projection.nodes = Math.floor(cap / 10000 * (currentModel.value === 'C' ? 50 : 20));
+
+                updateChart(months, revenues, costs, cashflows);
+            };
+
+            const selectModel = (model) => {
+                currentModel.value = model;
+                recalculate();
+            };
+
+            const formatNum = (num) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(num);
+
+            const updateChart = (labels, revenues, costs, cashflows) => {
+                const ctx = document.getElementById('financeChart').getContext('2d');
+                if (chartInstance) chartInstance.destroy();
+
+                const primaryColor = currentModel.value === 'A' ? '#38bdf8' : currentModel.value === 'B' ? '#a855f7' : '#34d399';
+
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: '累積現金流 (Cash Reserve)',
+                                data: cashflows,
+                                type: 'line',
+                                borderColor: primaryColor,
+                                backgroundColor: primaryColor + '20',
+                                fill: true,
+                                tension: 0.4,
+                                yAxisID: 'y'
+                            },
+                            {
+                                label: '月度營收 (Revenue)',
+                                data: revenues,
+                                type: 'bar',
+                                backgroundColor: '#94a3b840',
+                                borderRadius: 4,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: { legend: { labels: { color: '#cbd5e1', font: { family: 'Inter' } } } },
+                        scales: {
+                            y: { type: 'linear', display: true, position: 'left', grid: { color: '#33415550' }, ticks: { color: '#64748b' } },
+                            y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#64748b' } },
+                            x: { grid: { display: false }, ticks: { color: '#64748b' } }
+                        }
+                    }
+                });
+            };
+
+            // --- 模擬實時數據流 ---
+            const startLiveSimulation = () => {
+                setInterval(() => {
+                    // 隨機波動數字
+                    liveMetrics.activeUsers += Math.floor(Math.random() * 10) - 3;
+                    liveMetrics.burnRate = 4000 + Math.floor(Math.random() * 1500);
+                    liveMetrics.qps = (15 + Math.random() * 10).toFixed(1);
+
+                    // 生成虛擬日誌
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+                    
+                    const logTypes = [
+                        { msg: `[HK-Node] User generated 2m video. -320 Token`, color: 'text-slate-300' },
+                        { msg: `[Global] New subscription: Pro Tier ($99/mo)`, color: 'text-emerald-400' },
+                        { msg: `[API] Render engine V4 call success. Latency: 1.2s`, color: 'text-sky-300' },
+                        { msg: `[Marketplace] Prompt #842 sold. +15% platform fee`, color: 'text-purple-400' },
+                        { msg: `[Alert] High concurrency warning. Dynamic pricing active.`, color: 'text-orange-400' }
+                    ];
+
+                    if (Math.random() > 0.4) {
+                        const newLog = { time: timeStr, ...logTypes[Math.floor(Math.random() * logTypes.length)] };
+                        liveLogs.unshift(newLog);
+                        if (liveLogs.length > 20) liveLogs.pop();
+                    }
+                }, 1500);
+            };
+
+            onMounted(() => {
+                recalculate();
+                startLiveSimulation();
+            });
+
+            return { 
+                capital, currentModel, expectedRunway, liveMetrics, projection, liveLogs, modelColors, 
+                formatNum, selectModel, recalculate 
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
